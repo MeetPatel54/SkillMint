@@ -3,14 +3,29 @@ const cookieParser = require("cookie-parser")
 const cors = require("cors")
 
 const app = express()
-const allowedOrigin = process.env.FRONTEND_URL || "http://localhost:5173"
+const allowedOrigins = (process.env.FRONTEND_URL || "http://localhost:5173")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean)
 
 app.use(express.json())
 app.use(cookieParser())
 app.use(cors({
-    origin: allowedOrigin,
+    origin(origin, callback) {
+        if (!origin || allowedOrigins.includes(origin)) {
+            return callback(null, true)
+        }
+
+        return callback(new Error("Not allowed by CORS"))
+    },
     credentials: true
 }))
+
+app.get("/healthz", (req, res) => {
+    res.status(200).json({
+        status: "ok"
+    })
+})
 
 /* require all the routes here */
 const authRouter = require("./routes/auth.routes")
